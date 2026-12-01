@@ -55,6 +55,10 @@ experiences can reuse the same parts; none is a mandatory front door.
   recovery and administrator effort alongside everyday use.
 - **Prefer simpler compositions.** Reuse before adding systems or restrictions.
   Judge useful outcomes, including failure and recovery, rather than activity alone.
+- **Give agents room to act.** Agents choose their approach, tools and collaborators
+  within the authority entrusted to them. Turnkey operations reduce repeated effort;
+  they do not prevent another supported way to accomplish the work. Keep essential
+  controls small and with their owners, and retire the workarounds they replace.
 
 Test whether this reduces human coordination and improves what a small team can
 accomplish. Revise what fails to help. Illustrations explain relationships;
