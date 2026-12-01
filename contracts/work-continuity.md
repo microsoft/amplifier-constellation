@@ -44,6 +44,11 @@ stays unknown.
   transport timeout does not redefine the work deadline. Recover existing identity,
   results, allowances and unknowns. Retry needs verified non-delivery or reconciliation
   under current authority, never blind resubmission.
+  A historical failure constrains new authorized intent only through a concrete
+  current dependency: an unfinished operation or active owner, a result being reused,
+  or an uncertain effect that would be repeated or overwritten. Rebuild known
+  no-effect, disposable preparation from current valid inputs without repairing
+  obsolete attempts; keep their records as evidence.
 - **Keep evidence honest.** Summaries cannot silently replace authoritative records or
   change unfinished work's meaning. Preserve source coverage and later input. Distinguish
   claims from verification; expose useful linkage/failures without private contents or

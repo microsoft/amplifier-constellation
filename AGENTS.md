@@ -22,6 +22,8 @@ by default.
   address, put the rule with its actual owner, and remove superseded machinery.
   Fewer files alone is not a simpler system; fewer independent decisions and
   competing records is. Do not make an unrelated rewrite a delivery prerequisite.
+  Apply [continuity's current-dependency rule](contracts/work-continuity.md#commitments)
+  when deciding whether an earlier failure blocks new work.
 - Leave planning, tool choice and execution strategy to agents within their
   authority. Automate frequent operations as convenient compositions of usable
   primitives; do not make the shortcut the only permitted route. Enforce actual
