@@ -17,11 +17,10 @@ by default.
 - Make ordinary decisions within delegated authority. Prepare a concrete choice
   when a shared promise or reserved decision must change; continue unaffected
   work. Do not add routine approval gates.
-- Simplify within the work at hand when a concrete needless path, state or policy
-  becomes visible. Examine safeguards too: name the outcome and failure they
-  address, put the rule with its actual owner, and remove superseded machinery.
-  Fewer files alone is not a simpler system; fewer independent decisions and
-  competing records is. Do not make an unrelated rewrite a delivery prerequisite.
+- Apply [Converge's decomposition guidance](https://github.com/microsoft/amplifier-converge/blob/main/contracts/system-design-and-decomposition-contract.md)
+  within the work at hand. Challenge each mechanism by its outcome, simplify its
+  internals too, and remove superseded code and guidance together. Judge fewer
+  independent decisions, not fewer files; keep unrelated rewrites separate.
   Apply [continuity's current-dependency rule](contracts/work-continuity.md#commitments)
   when deciding whether an earlier failure blocks new work.
 - Leave planning, tool choice and execution strategy to agents within their
@@ -38,7 +37,8 @@ by default.
   edit alone is not completion.
 - Keep current direction concise. Do not append running release histories or
   summaries of gaps that future contributors must maintain. Link evidence only
-  when it supports a current claim or decision.
+  when it supports a current claim or decision. Use [Converge's writing guidance](https://github.com/microsoft/amplifier-converge/blob/main/docs/writing-guide.md)
+  to split by responsibility and audience, rather than a word-count quota.
 - Keep credentials, personal profiles, transcripts, deployment details and private
   experiments outside this publication checkout.
 - For documentation changes, inspect the full changed passages, check links and

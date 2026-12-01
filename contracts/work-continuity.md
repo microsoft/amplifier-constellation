@@ -57,24 +57,23 @@ stays unknown.
 
 ## Execution controls
 
-Where an Agent Instance advertises these controls, its execution owner keeps their
-meaning across experiences. This is an outward agreement, not a required engine,
-checkpoint format, service or ACP extension. Existing owner operations may provide
-the interface; support and limitations must be discoverable.
+These optional controls have the same meaning wherever an Agent Instance offers
+them. Its execution owner advertises support and limitations; the interface and
+checkpoint format remain its choice.
 
 - **Pause** requests a recoverable boundary between execution steps. The owner
   settles started operations under their existing contracts, saves the continuation,
   and holds further execution before acknowledging the pause. Acceptance
-  of the request alone does not establish that boundary. Paused work survives an
-  execution-process restart; it is neither completed nor cancelled.
+  of the request alone does not establish that boundary. Paused work survives a
+  process or system restart; it is neither completed nor cancelled.
 - **Resume** continues that same work from its saved position, with its consumed
   allowance, inputs and effect outcomes intact. It does not replay completed actions
   or require a provider cache to remain alive. Cache expiry may change cost or
   latency. The owner reports an incompatible or unavailable continuation instead
   of substituting a fresh task. An authorized maintenance operation may arrange
   this resume in advance; no further human nudge is required.
-- **Cancel** ends the current turn and holds automatic follow-up until a new
-  authorized instruction. An unfinished objective or queued result cannot immediately
+- **Cancel** ends the current turn and holds automatic follow-up; a new authorized
+  instruction starts a new turn. An unfinished objective or queued result cannot immediately
   restart it. Started operations retain their actual cancellation, partial or unknown
   outcomes; Cancel does not undo effects or erase the record. Cancelling an entire
   accepted responsibility remains a separately identified scope.
