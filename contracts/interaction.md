@@ -37,6 +37,11 @@ correct them; one useful answer returns with important disagreements and decisio
   in order without overwriting prior speech or reusing indicator timestamps. Chunks,
   pauses and failed streams do not establish complete answers. Keep private reasoning,
   arguments, credentials and other audiences' content private.
+- **Show the current outcome.** After a successful retry or recovery, current status
+  shows that success, without lingering warnings or accumulated diagnostics from the
+  resolved failure. Technical history remains in logs or diagnostic detail. Keep
+  unresolved or unrelated current blockers honest, concise and actionable; another
+  operation's success does not clear them.
 - **Filter control noise, not people.** Progress, approval controls, output echoes and
   connector notices are not fresh participant input. Filter by metadata and owned IDs
   before context limits, never prose matching. Keep notices visible; a person can
