@@ -21,6 +21,10 @@ references and available controls. [Work authority](work-authority.md) and
 [continuity](work-continuity.md) own acceptance, amendment and recovery semantics.
 Internal delegation does not make callers coordinate hidden workers. Management
 is separately advertised; ordinary interaction requires no administration access.
+An instance or its execution controller owns advertised
+[Pause, Resume and Cancel](work-continuity.md#execution-controls), including its
+continuation and delegated work. Callers use the existing work and operation
+references; they need not inspect engine checkpoints, goals or child processes.
 
 ## Reuse and addition
 
@@ -28,7 +32,10 @@ is separately advertised; ordinary interaction requires no administration access
 provides negotiation, authentication, sessions, prompts, updates and current-turn
 cancellation, with capabilities for additional interactions and session loading.
 An ACP session is not a Conversation or accepted-work identity; `session/cancel`
-alone does not revoke continuing work. Existing
+alone does not revoke continuing work or prevent its controller from starting
+another turn. An experience offering Cancel with the shared execution meaning
+also needs the instance to hold automatic continuation. ACP session loading or
+resumption alone does not promise a saved in-flight execution. Existing
 [Instance participation](https://github.com/microsoft/amplifier-constellation-instance/blob/main/docs/conversation-continuity.md)
 and [work controls](https://github.com/microsoft/amplifier-constellation-instance/blob/main/docs/responsibilities.md)
 provide implementation inputs, not required internals.

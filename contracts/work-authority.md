@@ -37,7 +37,9 @@ already spent; a lost acknowledgment creates neither another assignment nor allo
 - **Honor Stop.** Stop precedes continuations and peers. Ordinary messages or mode
   changes do not resume work. Expiry, retraction, changed scope or ambiguous effects
   can require fresh confirmation. Revocation still applies after execution loads.
-  Preserve progress and follow [continuity](work-continuity.md).
+  Preserve progress and follow [continuity](work-continuity.md). Advertised
+  [Pause, Resume and Cancel](work-continuity.md#execution-controls) have their own
+  explicit execution meaning; do not silently rename or reinterpret an existing Stop.
 - **Delegate within the grant.** Permission to recruit avoids redundant human fan-out.
   Recipients accept independently; the sender remains responsible until acceptance.
   Handoffs identify verified original authorization, subtask, recipient, audience,

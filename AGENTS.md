@@ -17,6 +17,15 @@ by default.
 - Make ordinary decisions within delegated authority. Prepare a concrete choice
   when a shared promise or reserved decision must change; continue unaffected
   work. Do not add routine approval gates.
+- Simplify within the work at hand when a concrete needless path, state or policy
+  becomes visible. Examine safeguards too: name the outcome and failure they
+  address, put the rule with its actual owner, and remove superseded machinery.
+  Fewer files alone is not a simpler system; fewer independent decisions and
+  competing records is. Do not make an unrelated rewrite a delivery prerequisite.
+- Leave planning, tool choice and execution strategy to agents within their
+  authority. Automate frequent operations as convenient compositions of usable
+  primitives; do not make the shortcut the only permitted route. Enforce actual
+  resource boundaries and explicit human controls without inventing workflow gates.
 - Give shared promises one home. Keep detailed schemas, protocol behavior and
   tests with their serving component; link them here. Guides and diagrams explain
   those promises and do not create a second API specification. Removing a guide
