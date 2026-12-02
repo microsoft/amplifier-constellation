@@ -62,9 +62,11 @@ and provide tools. Follow the [interface owners](README.md#technical-detail).
 
 [family.toml](../family.toml) locates implementations and intended homes. Companion
 owns live-call behavior; Conversations owns room, membership, message and huddle
-services. Amplifier's internal ecosystem belongs to
-[Unified](https://github.com/microsoft/amplifier-unified). Observatory is an optional
-client of exposed management controls.
+services. [Amplifier](https://github.com/microsoft/amplifier/tree/main/docs/product)
+owns its common product agreements across native and web experiences.
+[Unified](https://github.com/microsoft/amplifier-unified) owns the current service
+composition and installation delivery; client repositories own their platform
+implementations. Observatory is an optional client of exposed management controls.
 
 Reusable media support belongs to `amplifier-platform-realtime`; experiences retain
 call and consent behavior. Discovery and retrieval belong to
