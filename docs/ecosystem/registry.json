@@ -534,15 +534,18 @@
     },
     {
       "repository": "microsoft/amplifier-client-macos",
-      "ref": "573436c67cc69d6f9a3279700c75b9cb9bc49d97",
+      "display_name": "Amplifier for Mac",
+      "ref": "9aef9dc680e7db2c3f77f511813f3fdbaac39709",
+      "visibility": "public",
       "roles": [
         "Experience"
       ],
       "supports_roles": [
         "Conversation"
       ],
-      "summary": "A native Mac companion experience connected to an existing Amplifier Unified host.",
-      "scope": "native client experience",
+      "scope": "native workspace source preview",
+      "purpose": "Work with local and remote Amplifier computers in native Mac windows, with optional Tempo and notifications.",
+      "summary": "The in-development full workspace embeds the host-served web client in WKWebView. The released companion preview remains separate; source qualification does not mean the integrated native app is released.",
       "nodes": [
         {
           "id": "self",
@@ -551,82 +554,114 @@
           "repository": "microsoft/amplifier-client-macos"
         },
         {
-          "id": "core",
-          "label": "ClientCore: pairing & reply intent",
+          "id": "registry",
+          "label": "One saved computer registry",
           "kind": "internal"
         },
         {
-          "id": "app",
-          "label": "AmplifierApp: native integration",
+          "id": "workspace",
+          "label": "Native WKWebView windows",
           "kind": "internal"
         },
         {
-          "id": "tempo",
-          "label": "Tempo & notifications",
+          "id": "native",
+          "label": "Lifecycle, Tempo & notices",
           "kind": "internal"
         },
         {
           "id": "host",
-          "label": "Amplifier Unified host",
+          "label": "Unified service",
           "kind": "external",
           "repository": "microsoft/amplifier-unified"
+        },
+        {
+          "id": "web",
+          "label": "Host-served web workspace",
+          "kind": "external",
+          "repository": "microsoft/amplifier-client-web"
+        },
+        {
+          "id": "product",
+          "label": "Amplifier product agreements",
+          "kind": "external",
+          "repository": "microsoft/amplifier"
         }
       ],
       "edges": [
         {
           "from": "self",
-          "to": "core",
+          "to": "registry",
           "relation": "contains"
         },
         {
           "from": "self",
-          "to": "app",
+          "to": "workspace",
           "relation": "contains"
         },
         {
-          "from": "app",
-          "to": "tempo",
+          "from": "self",
+          "to": "native",
           "relation": "contains"
         },
         {
           "from": "self",
           "to": "host",
           "relation": "uses"
+        },
+        {
+          "from": "workspace",
+          "to": "web",
+          "relation": "uses"
+        },
+        {
+          "from": "product",
+          "to": "self",
+          "relation": "supports"
         }
       ],
       "citations": [
         {
           "path": "README.md",
-          "ref": "573436c67cc69d6f9a3279700c75b9cb9bc49d97",
-          "url": "https://github.com/microsoft/amplifier-client-macos/blob/573436c67cc69d6f9a3279700c75b9cb9bc49d97/README.md",
-          "sha256": "bff5d7027df5ed060bb313b812e7e3461da9becef1ea4945e9a8d2810b8297a1",
-          "git_blob": "eec48e2af315a097a439dc7a32a89216bc9cf444"
+          "ref": "9aef9dc680e7db2c3f77f511813f3fdbaac39709",
+          "url": "https://github.com/microsoft/amplifier-client-macos/blob/9aef9dc680e7db2c3f77f511813f3fdbaac39709/README.md",
+          "git_blob": "10aa7224015093d253c01768956b4cdcd59ae55c",
+          "sha256": "42cf3fb16f4e7ab801ff67364088a36172b57bacde433aaf9bf778a6a5aea9a6"
         },
         {
           "path": "docs/architecture.md",
-          "ref": "573436c67cc69d6f9a3279700c75b9cb9bc49d97",
-          "url": "https://github.com/microsoft/amplifier-client-macos/blob/573436c67cc69d6f9a3279700c75b9cb9bc49d97/docs/architecture.md",
-          "sha256": "51a13e7ffc9fdfde023ab7903bcdb47d178d1ad50fc31502d6df75c9aa47032c",
-          "git_blob": "e0139954adb6085df0f73d6cd4ff82d9c0ac5d43"
+          "ref": "9aef9dc680e7db2c3f77f511813f3fdbaac39709",
+          "url": "https://github.com/microsoft/amplifier-client-macos/blob/9aef9dc680e7db2c3f77f511813f3fdbaac39709/docs/architecture.md",
+          "git_blob": "5af7852cfec4b62570a1e61d1523aacd02e09d00",
+          "sha256": "72ea305c3af5f9bb5bfdda002b425cf55cdf4cb80f040451ad7bf32d11f25f38"
+        },
+        {
+          "path": "docs/product/VISION.md",
+          "ref": "ae868bf88479a413a447840604a5e1ed8e0863af",
+          "url": "https://github.com/microsoft/amplifier/blob/ae868bf88479a413a447840604a5e1ed8e0863af/docs/product/VISION.md",
+          "git_blob": "a157c0bf4bb12ee66dda7a8ef87f925459ccb80b",
+          "sha256": "a01b361467eaaa44cae8ee41648f83c6124700392531344a1c00f91e1b61fa37"
+        },
+        {
+          "path": "docs/product/implementation.md",
+          "ref": "ae868bf88479a413a447840604a5e1ed8e0863af",
+          "url": "https://github.com/microsoft/amplifier/blob/ae868bf88479a413a447840604a5e1ed8e0863af/docs/product/implementation.md",
+          "git_blob": "706181c48913cada18752dabdd483d77a6d681fd",
+          "sha256": "922e7f4dfc3c12c13567e10bee2757408de6d43e62eacfccda4602248f03e187"
         }
       ],
       "notes": [
-        "Current early preview does not embed an agent runtime or a full workspace window.",
-        "Integrated workspace and device-control capability are future seams, not current map nodes.",
-        "Native client IDs, restricted pairing and private reply journals remain client-owned; canonical attention and work remain host-owned."
+        "The cited full-workspace source is in draft PR #49. Current download instructions still describe the released browser-opening companion preview.",
+        "Workspace sign-in uses the host normally and keeps separate persistent web sessions per registration. No browser cookies, native API token or agent runtime are copied into the workspace.",
+        "Optional Tempo and notifications reuse the same computer registry. Only an explicitly bound managed local installation can be started or stopped through its canonical launcher; remote computers stay independent.",
+        "Signed delivery, combined installation and real-device acceptance remain with their release owners. Source and map updates do not alter a published installer."
       ],
-      "consumer_cta": {
-        "label": "Download Amplifier for Mac",
-        "url": "https://github.com/microsoft/amplifier-client-macos/releases",
-        "basis": "Existing approved README route; target release assets/availability not freshly audited in this plan."
-      },
-      "purpose": "Keep Amplifier close through menu-bar activity, quick chat, notifications and optional Tempo.",
-      "visibility": "public",
-      "display_name": "Amplifier for Mac",
       "start_cta": {
-        "label": "Download Amplifier for Mac",
-        "url": "https://github.com/microsoft/amplifier-client-macos/releases",
-        "basis": "Existing approved README route; target release assets/availability not freshly audited in this plan."
+        "label": "Existing Mac preview releases",
+        "url": "https://github.com/microsoft/amplifier-client-macos/releases"
+      },
+      "consumer_cta": {
+        "label": "Existing Mac preview releases",
+        "url": "https://github.com/microsoft/amplifier-client-macos/releases"
       }
     },
     {
@@ -1506,7 +1541,7 @@
         "Tool",
         "Connection"
       ],
-      "summary": "A complete AI workspace with its own web host, selected browser client, and configurable Amplifier execution.",
+      "summary": "The current Amplifier service and web application composition: conversation state, a selected browser client, and Core/Foundation execution.",
       "scope": "assembled application",
       "nodes": [
         {
@@ -1617,6 +1652,20 @@
           "sha256": "bba979b2d9c060f53ccd5c2154baf4575e2e57f45067a6cae5203261bb7c5696",
           "ref": "5114e5ecee18dfdc6af70876846adb0291fe2f1b",
           "url": "https://github.com/bkrabach/amplifier-shell-sdk/blob/5114e5ecee18dfdc6af70876846adb0291fe2f1b/README.md"
+        },
+        {
+          "path": "docs/product/VISION.md",
+          "ref": "ae868bf88479a413a447840604a5e1ed8e0863af",
+          "url": "https://github.com/microsoft/amplifier/blob/ae868bf88479a413a447840604a5e1ed8e0863af/docs/product/VISION.md",
+          "git_blob": "a157c0bf4bb12ee66dda7a8ef87f925459ccb80b",
+          "sha256": "a01b361467eaaa44cae8ee41648f83c6124700392531344a1c00f91e1b61fa37"
+        },
+        {
+          "path": "docs/product/implementation.md",
+          "ref": "ae868bf88479a413a447840604a5e1ed8e0863af",
+          "url": "https://github.com/microsoft/amplifier/blob/ae868bf88479a413a447840604a5e1ed8e0863af/docs/product/implementation.md",
+          "git_blob": "706181c48913cada18752dabdd483d77a6d681fd",
+          "sha256": "922e7f4dfc3c12c13567e10bee2757408de6d43e62eacfccda4602248f03e187"
         }
       ],
       "notes": [
@@ -1624,7 +1673,8 @@
         "Do not depict amplifier-unified-host, amplifier-unified-client-web or AHP as already replacing current app architecture; the architecture packet explicitly keeps that adoption a secondary track.",
         "amplifier-client-web is the sole authoring owner; Unified prepares an exact public repository revision and ships its verified built assets. Source merge is not automatic app delivery.",
         "Role mapping describes responsibility, not a claim that every Constellation family contract has been qualified.",
-        "The independently authored Shell SDK supplies trusted browser extension helpers. Unified retains host contracts, validation and activation; source publication and explicit app input selection remain separate."
+        "The independently authored Shell SDK supplies trusted browser extension helpers. Unified retains host contracts, validation and activation; source publication and explicit app input selection remain separate.",
+        "Shared product direction now belongs to microsoft/amplifier. The developing Mac, Windows and Ubuntu native workspaces display this service's web client; their native packaging and qualification remain separate."
       ],
       "consumer_cta": {
         "label": "Install Amplifier Unified",
@@ -2108,6 +2158,27 @@
           "sha256": "bba979b2d9c060f53ccd5c2154baf4575e2e57f45067a6cae5203261bb7c5696",
           "ref": "5114e5ecee18dfdc6af70876846adb0291fe2f1b",
           "url": "https://github.com/bkrabach/amplifier-shell-sdk/blob/5114e5ecee18dfdc6af70876846adb0291fe2f1b/README.md"
+        },
+        {
+          "path": "docs/architecture.md",
+          "ref": "9aef9dc680e7db2c3f77f511813f3fdbaac39709",
+          "url": "https://github.com/microsoft/amplifier-client-macos/blob/9aef9dc680e7db2c3f77f511813f3fdbaac39709/docs/architecture.md",
+          "git_blob": "5af7852cfec4b62570a1e61d1523aacd02e09d00",
+          "sha256": "72ea305c3af5f9bb5bfdda002b425cf55cdf4cb80f040451ad7bf32d11f25f38"
+        },
+        {
+          "path": "docs/architecture.md",
+          "ref": "b510da535e15c2e8ab49b3df8cb87ad548f6d978",
+          "url": "https://github.com/bkrabach/amplifier-client-windows/blob/b510da535e15c2e8ab49b3df8cb87ad548f6d978/docs/architecture.md",
+          "git_blob": "99573964730f7fdc112d2e6cc04f0a1064bf74a4",
+          "sha256": "0c08f75168d843616f294f07535b142ebd2a3f13428ce2c20db96c58d0b7fa76"
+        },
+        {
+          "path": "docs/architecture.md",
+          "ref": "dd6efb0e75592c4bfa8592efad52b4c4bacdc073",
+          "url": "https://github.com/bkrabach/amplifier-client-linux/blob/dd6efb0e75592c4bfa8592efad52b4c4bacdc073/docs/architecture.md",
+          "git_blob": "59569c9c608a8ed4797435c930ff135cd6b32dac",
+          "sha256": "5e46d3119ad4a29b77d68e72e31667e32cefd1af1172f56319626d4cc5b2ccca"
         }
       ],
       "consumer_cta": {
@@ -2140,6 +2211,11 @@
         {
           "from": "self",
           "to": "shell-sdk",
+          "relation": "uses"
+        },
+        {
+          "from": "native",
+          "to": "self",
           "relation": "uses"
         }
       ],
@@ -2176,13 +2252,19 @@
           "label": "Shell extension SDK",
           "kind": "external",
           "repository": "bkrabach/amplifier-shell-sdk"
+        },
+        {
+          "id": "native",
+          "label": "Native workspace previews",
+          "kind": "external"
         }
       ],
       "notes": [
         "Connects by the current Unified HTTP/SSE/WebSocket interface, not the separate AHP client interface.",
         "Unified selects an exact accepted public source revision through its repository-delivery workflow; source changes require explicit selection, paired qualification and Unified release.",
         "Developer source is not a standalone consumer installer.",
-        "The Shell SDK is an independently authored browser extension helper, selected through the client input lock and Unified assembly. A map or source release does not update the bundled client or qualify a host pairing."
+        "The Shell SDK is an independently authored browser extension helper, selected through the client input lock and Unified assembly. A map or source release does not update the bundled client or qualify a host pairing.",
+        "The in-development Mac WKWebView, Windows WebView2 and Ubuntu WebKit shells display the host-served client; they do not copy this frontend source or replace its service interface."
       ],
       "purpose": "Present Amplifier conversations, workspaces and interactive work surfaces in a browser.",
       "ref": "4308c1e1a770ca6d7dd0d430611e1db412c82bb4",
@@ -2196,7 +2278,7 @@
         "label": "Use Amplifier",
         "url": "https://github.com/microsoft/amplifier-unified#install"
       },
-      "summary": "The selected browser frontend for the current Amplifier Unified application.",
+      "summary": "The sole browser-source owner for the current Amplifier workspace, served by Unified to browsers and the developing native clients.",
       "supports_roles": [
         "Conversation"
       ],
@@ -4267,6 +4349,390 @@
       "start_cta": {
         "label": "Read the SDK guide",
         "url": "https://github.com/bkrabach/amplifier-shell-sdk/blob/5114e5ecee18dfdc6af70876846adb0291fe2f1b/README.md"
+      }
+    },
+    {
+      "repository": "microsoft/amplifier",
+      "display_name": "Amplifier",
+      "ref": "ae868bf88479a413a447840604a5e1ed8e0863af",
+      "visibility": "public",
+      "roles": [],
+      "supports_roles": [
+        "Experience",
+        "Conversation"
+      ],
+      "scope": "shared product direction and entry",
+      "purpose": "Delegate work to AI across native apps and the web, with one common product direction.",
+      "summary": "The main product repository owns shared experience agreements, branding and the product site. Unified owns the current service composition; native workspace sources are in development, not completed consumer downloads.",
+      "nodes": [
+        {
+          "id": "self",
+          "label": "Amplifier product",
+          "kind": "self",
+          "repository": "microsoft/amplifier"
+        },
+        {
+          "id": "agreements",
+          "label": "Product vision & contracts",
+          "kind": "internal"
+        },
+        {
+          "id": "service",
+          "label": "Unified service composition",
+          "kind": "external",
+          "repository": "microsoft/amplifier-unified"
+        },
+        {
+          "id": "web",
+          "label": "Web workspace source",
+          "kind": "external",
+          "repository": "microsoft/amplifier-client-web"
+        },
+        {
+          "id": "mac",
+          "label": "Mac workspace (in development)",
+          "kind": "external",
+          "repository": "microsoft/amplifier-client-macos"
+        },
+        {
+          "id": "windows",
+          "label": "Windows workspace (preview)",
+          "kind": "external",
+          "repository": "bkrabach/amplifier-client-windows"
+        },
+        {
+          "id": "linux",
+          "label": "Ubuntu workspace (preview)",
+          "kind": "external",
+          "repository": "bkrabach/amplifier-client-linux"
+        }
+      ],
+      "edges": [
+        {
+          "from": "self",
+          "to": "agreements",
+          "relation": "contains"
+        },
+        {
+          "from": "agreements",
+          "to": "service",
+          "relation": "supports"
+        },
+        {
+          "from": "agreements",
+          "to": "web",
+          "relation": "supports"
+        },
+        {
+          "from": "agreements",
+          "to": "mac",
+          "relation": "supports"
+        },
+        {
+          "from": "agreements",
+          "to": "windows",
+          "relation": "supports"
+        },
+        {
+          "from": "agreements",
+          "to": "linux",
+          "relation": "supports"
+        }
+      ],
+      "citations": [
+        {
+          "path": "docs/product/VISION.md",
+          "ref": "ae868bf88479a413a447840604a5e1ed8e0863af",
+          "url": "https://github.com/microsoft/amplifier/blob/ae868bf88479a413a447840604a5e1ed8e0863af/docs/product/VISION.md",
+          "git_blob": "a157c0bf4bb12ee66dda7a8ef87f925459ccb80b",
+          "sha256": "a01b361467eaaa44cae8ee41648f83c6124700392531344a1c00f91e1b61fa37"
+        },
+        {
+          "path": "docs/product/implementation.md",
+          "ref": "ae868bf88479a413a447840604a5e1ed8e0863af",
+          "url": "https://github.com/microsoft/amplifier/blob/ae868bf88479a413a447840604a5e1ed8e0863af/docs/product/implementation.md",
+          "git_blob": "706181c48913cada18752dabdd483d77a6d681fd",
+          "sha256": "922e7f4dfc3c12c13567e10bee2757408de6d43e62eacfccda4602248f03e187"
+        }
+      ],
+      "notes": [
+        "Shared product agreements do not create another agent runtime or move service, conversation or execution ownership out of their implementations.",
+        "Native windows display the web interface supplied by their connected service. A browser or PWA and shell/headless installation remain independent entry options.",
+        "Source previews, integrated installation, signed delivery and real-device qualification are distinct. This map does not promote a release or change an installed selection.",
+        "Windows and Ubuntu client repositories are independent projects hosted by bkrabach, outside the Microsoft family index."
+      ],
+      "product_site": {
+        "url": "https://microsoft.github.io/amplifier/",
+        "label": "Visit product website"
+      },
+      "start_cta": {
+        "label": "See current installation options",
+        "url": "https://github.com/microsoft/amplifier-unified/blob/main/docs/INSTALL.md"
+      }
+    },
+    {
+      "repository": "bkrabach/amplifier-client-windows",
+      "display_name": "Amplifier for Windows",
+      "ref": "b510da535e15c2e8ab49b3df8cb87ad548f6d978",
+      "visibility": "public",
+      "roles": [
+        "Experience"
+      ],
+      "supports_roles": [
+        "Conversation"
+      ],
+      "scope": "native workspace source preview",
+      "purpose": "Open Amplifier computers in native Windows workspaces. An independent development preview.",
+      "summary": "An unsigned Windows 11 preview uses WPF and Edge WebView2 for the existing host-served workspace, with a tray menu and optional Tempo. Integrated installation and physical-device qualification remain pending.",
+      "nodes": [
+        {
+          "id": "self",
+          "label": "Amplifier for Windows",
+          "kind": "self",
+          "repository": "bkrabach/amplifier-client-windows"
+        },
+        {
+          "id": "registry",
+          "label": "One saved computer registry",
+          "kind": "internal"
+        },
+        {
+          "id": "workspace",
+          "label": "WPF / WebView2 windows",
+          "kind": "internal"
+        },
+        {
+          "id": "native",
+          "label": "Activation, tray & lifecycle",
+          "kind": "internal"
+        },
+        {
+          "id": "host",
+          "label": "Unified service",
+          "kind": "external",
+          "repository": "microsoft/amplifier-unified"
+        },
+        {
+          "id": "web",
+          "label": "Host-served web workspace",
+          "kind": "external",
+          "repository": "microsoft/amplifier-client-web"
+        },
+        {
+          "id": "product",
+          "label": "Amplifier product agreements",
+          "kind": "external",
+          "repository": "microsoft/amplifier"
+        }
+      ],
+      "edges": [
+        {
+          "from": "self",
+          "to": "registry",
+          "relation": "contains"
+        },
+        {
+          "from": "self",
+          "to": "workspace",
+          "relation": "contains"
+        },
+        {
+          "from": "self",
+          "to": "native",
+          "relation": "contains"
+        },
+        {
+          "from": "self",
+          "to": "host",
+          "relation": "uses"
+        },
+        {
+          "from": "workspace",
+          "to": "web",
+          "relation": "uses"
+        },
+        {
+          "from": "product",
+          "to": "self",
+          "relation": "supports"
+        }
+      ],
+      "citations": [
+        {
+          "path": "README.md",
+          "ref": "b510da535e15c2e8ab49b3df8cb87ad548f6d978",
+          "url": "https://github.com/bkrabach/amplifier-client-windows/blob/b510da535e15c2e8ab49b3df8cb87ad548f6d978/README.md",
+          "git_blob": "953d51845af69e9d7c543c4cfd48e3ce8926c9ad",
+          "sha256": "a2025f75e93dc83644a4f104bf3e0c1c014ae177da890a55f532540caa4871a1"
+        },
+        {
+          "path": "docs/architecture.md",
+          "ref": "b510da535e15c2e8ab49b3df8cb87ad548f6d978",
+          "url": "https://github.com/bkrabach/amplifier-client-windows/blob/b510da535e15c2e8ab49b3df8cb87ad548f6d978/docs/architecture.md",
+          "git_blob": "99573964730f7fdc112d2e6cc04f0a1064bf74a4",
+          "sha256": "0c08f75168d843616f294f07535b142ebd2a3f13428ce2c20db96c58d0b7fa76"
+        },
+        {
+          "path": "docs/product/VISION.md",
+          "ref": "ae868bf88479a413a447840604a5e1ed8e0863af",
+          "url": "https://github.com/microsoft/amplifier/blob/ae868bf88479a413a447840604a5e1ed8e0863af/docs/product/VISION.md",
+          "git_blob": "a157c0bf4bb12ee66dda7a8ef87f925459ccb80b",
+          "sha256": "a01b361467eaaa44cae8ee41648f83c6124700392531344a1c00f91e1b61fa37"
+        },
+        {
+          "path": "docs/product/implementation.md",
+          "ref": "ae868bf88479a413a447840604a5e1ed8e0863af",
+          "url": "https://github.com/microsoft/amplifier/blob/ae868bf88479a413a447840604a5e1ed8e0863af/docs/product/implementation.md",
+          "git_blob": "706181c48913cada18752dabdd483d77a6d681fd",
+          "sha256": "922e7f4dfc3c12c13567e10bee2757408de6d43e62eacfccda4602248f03e187"
+        }
+      ],
+      "notes": [
+        "This is an independent open-source project hosted by bkrabach, not a Microsoft component in the Constellation family index.",
+        "The cited workspace source is in draft PR #13. A build or map is not signed consumer delivery or proof of installed-host compatibility.",
+        "Each registration has its own web session. Workspace sign-in and optional Tempo pairing stay separate; no browser profile or second agent runtime is embedded.",
+        "The current-user installed service owns lifecycle and updates. The client uses its verified launcher only after an explicit local binding; remote registrations never gain local control.",
+        "The eventual installer must provide the ordinary WebView2 prerequisite, application registration and signed delivery. WSL can host a service viewed by this Windows client."
+      ],
+      "start_cta": {
+        "label": "Read the Windows preview guide",
+        "url": "https://github.com/bkrabach/amplifier-client-windows/blob/b510da535e15c2e8ab49b3df8cb87ad548f6d978/README.md"
+      }
+    },
+    {
+      "repository": "bkrabach/amplifier-client-linux",
+      "display_name": "Amplifier for Ubuntu",
+      "ref": "dd6efb0e75592c4bfa8592efad52b4c4bacdc073",
+      "visibility": "public",
+      "roles": [
+        "Experience"
+      ],
+      "supports_roles": [
+        "Conversation"
+      ],
+      "scope": "native workspace source preview",
+      "purpose": "Open Amplifier computers in native Ubuntu workspaces. An independent source preview.",
+      "summary": "An Ubuntu 24.04 preview uses the system GTK4/WebKit engine to display the existing web workspace. A small Debian app package exists; combined service installation and real desktop chat qualification remain pending.",
+      "nodes": [
+        {
+          "id": "self",
+          "label": "Amplifier for Ubuntu",
+          "kind": "self",
+          "repository": "bkrabach/amplifier-client-linux"
+        },
+        {
+          "id": "registry",
+          "label": "One saved computer registry",
+          "kind": "internal"
+        },
+        {
+          "id": "workspace",
+          "label": "GTK4 / WebKit windows",
+          "kind": "internal"
+        },
+        {
+          "id": "native",
+          "label": "Installed local-service adapter",
+          "kind": "internal"
+        },
+        {
+          "id": "host",
+          "label": "Unified service",
+          "kind": "external",
+          "repository": "microsoft/amplifier-unified"
+        },
+        {
+          "id": "web",
+          "label": "Host-served web workspace",
+          "kind": "external",
+          "repository": "microsoft/amplifier-client-web"
+        },
+        {
+          "id": "product",
+          "label": "Amplifier product agreements",
+          "kind": "external",
+          "repository": "microsoft/amplifier"
+        }
+      ],
+      "edges": [
+        {
+          "from": "self",
+          "to": "registry",
+          "relation": "contains"
+        },
+        {
+          "from": "self",
+          "to": "workspace",
+          "relation": "contains"
+        },
+        {
+          "from": "self",
+          "to": "native",
+          "relation": "contains"
+        },
+        {
+          "from": "self",
+          "to": "host",
+          "relation": "uses"
+        },
+        {
+          "from": "workspace",
+          "to": "web",
+          "relation": "uses"
+        },
+        {
+          "from": "product",
+          "to": "self",
+          "relation": "supports"
+        }
+      ],
+      "citations": [
+        {
+          "path": "README.md",
+          "ref": "dd6efb0e75592c4bfa8592efad52b4c4bacdc073",
+          "url": "https://github.com/bkrabach/amplifier-client-linux/blob/dd6efb0e75592c4bfa8592efad52b4c4bacdc073/README.md",
+          "git_blob": "79119adc00b6649de9a8e0418c247d30f80d98c4",
+          "sha256": "a2744ccd1c88ea66507da1e58a11dcd41e8dd46f9e757af6d3cd91c38e296b7f"
+        },
+        {
+          "path": "VISION.md",
+          "ref": "dd6efb0e75592c4bfa8592efad52b4c4bacdc073",
+          "url": "https://github.com/bkrabach/amplifier-client-linux/blob/dd6efb0e75592c4bfa8592efad52b4c4bacdc073/VISION.md",
+          "git_blob": "1733e723e77a61cf3721390797dfcff6df5a61e6",
+          "sha256": "7f12f4456850e73c22254c3f8da4e42779b024878e58e8d06e819da2156459a1"
+        },
+        {
+          "path": "docs/architecture.md",
+          "ref": "dd6efb0e75592c4bfa8592efad52b4c4bacdc073",
+          "url": "https://github.com/bkrabach/amplifier-client-linux/blob/dd6efb0e75592c4bfa8592efad52b4c4bacdc073/docs/architecture.md",
+          "git_blob": "59569c9c608a8ed4797435c930ff135cd6b32dac",
+          "sha256": "5e46d3119ad4a29b77d68e72e31667e32cefd1af1172f56319626d4cc5b2ccca"
+        },
+        {
+          "path": "docs/product/VISION.md",
+          "ref": "ae868bf88479a413a447840604a5e1ed8e0863af",
+          "url": "https://github.com/microsoft/amplifier/blob/ae868bf88479a413a447840604a5e1ed8e0863af/docs/product/VISION.md",
+          "git_blob": "a157c0bf4bb12ee66dda7a8ef87f925459ccb80b",
+          "sha256": "a01b361467eaaa44cae8ee41648f83c6124700392531344a1c00f91e1b61fa37"
+        },
+        {
+          "path": "docs/product/implementation.md",
+          "ref": "ae868bf88479a413a447840604a5e1ed8e0863af",
+          "url": "https://github.com/microsoft/amplifier/blob/ae868bf88479a413a447840604a5e1ed8e0863af/docs/product/implementation.md",
+          "git_blob": "706181c48913cada18752dabdd483d77a6d681fd",
+          "sha256": "922e7f4dfc3c12c13567e10bee2757408de6d43e62eacfccda4602248f03e187"
+        }
+      ],
+      "notes": [
+        "This is an independent open-source project hosted by bkrabach, not a Microsoft component in the Constellation family index.",
+        "The preview does not install the local service. Package and native-engine checks do not establish actual local/remote Unified sign-in and model use.",
+        "One registry binds isolated persistent web sessions and independent windows. It copies neither browser cookies nor chat history and embeds no agent runtime or native script bridge.",
+        "Ubuntu/APT owns Python, GTK, WebKit and the desktop package. The installed local service owns execution, updates and lifecycle; remote-only use needs no local service.",
+        "Tray/status, Tempo, notifications, protected capture and real accessibility/trust journeys remain to be completed or qualified. WSL normally uses the Windows client to view its Linux service."
+      ],
+      "start_cta": {
+        "label": "Read the Ubuntu preview guide",
+        "url": "https://github.com/bkrabach/amplifier-client-linux/blob/dd6efb0e75592c4bfa8592efad52b4c4bacdc073/README.md"
       }
     }
   ]

@@ -1,7 +1,7 @@
 schema_version = 1
 product = "Amplifier Constellation"
 registry_kind = "documentation"
-updated = "2026-11-11"
+updated = "2026-12-02"
 # Source repositories are independent of downloadable binary releases.
 
 [[component]]
@@ -68,6 +68,12 @@ publication = "source"
 purpose = "Independent ACP agents as Minecraft players with scoped world interaction and bounded collaboration."
 
 # Related products retain their own composition contracts.
+[[related_repository]]
+id = "amplifier"
+repository = "https://github.com/microsoft/amplifier"
+kind = "product"
+contract = "https://github.com/microsoft/amplifier/blob/main/docs/product/VISION.md"
+
 [[related_repository]]
 id = "unified"
 repository = "https://github.com/microsoft/amplifier-unified"
