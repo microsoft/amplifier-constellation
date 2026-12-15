@@ -37,7 +37,7 @@ documentation with a prominent **Visit product website** link. Projects without
 an established site retain their generated overview as the primary page.
 
 The Constellation introduction at the root, the existing Converge site, and
-`https://unified.amplifier.ms/` retain their existing content and ownership.
+`https://microsoft.github.io/amplifier/` retain their existing content and ownership.
 Do not replace those richer sites or their install routes with generated maps.
 Review source visibility and public product copy separately: a private repository
 can have approved public promotional copy, but its private map and local product
