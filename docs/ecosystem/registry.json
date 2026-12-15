@@ -1690,7 +1690,7 @@
         "basis": "Existing approved README route; target release assets/availability not freshly audited in this plan."
       },
       "product_site": {
-        "url": "https://unified.amplifier.ms/",
+        "url": "https://microsoft.github.io/amplifier/",
         "label": "Visit product website"
       }
     },
