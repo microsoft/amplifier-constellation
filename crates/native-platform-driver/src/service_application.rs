@@ -278,19 +278,26 @@ fn chain_to(child: &Value, ancestor: &Value) -> Result<Vec<Value>> {
 /// Preserve native roles. The application field is an additional proved link,
 /// never a renamed TaskScheduler engine/MainPID or a best-effort live PID.
 fn ensure_no_live_retained_receipt(identity_path: &Path, name: &str) -> Result<()> {
-    if identity_path.try_exists()? {
-        config::protected_file(identity_path)?;
-        let retained: Value = serde_json::from_slice(&fs::read(identity_path)?)?;
+    let parent = identity_path
+        .parent()
+        .context("Missing service receipt parent")?;
+    amplifier_native_platform::validate_private_directory(parent)?;
+    match fs::symlink_metadata(identity_path) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(error.into()),
+        Ok(_) => {}
+    }
+    config::protected_file(identity_path)?;
+    let retained: Value = serde_json::from_slice(&fs::read(identity_path)?)?;
+    ensure!(
+        retained["schema"] == 1 && retained["service"] == name,
+        "Unrecognized retained service receipt"
+    );
+    for key in ["supervisor", "application"] {
         ensure!(
-            retained["schema"] == 1 && retained["service"] == name,
-            "Unrecognized retained service receipt"
+            !process::matches(&retained[key])?,
+            "Native service is inactive but an owned process remains live"
         );
-        for key in ["supervisor", "application"] {
-            ensure!(
-                !process::matches(&retained[key])?,
-                "Native service is inactive but an owned process remains live"
-            );
-        }
     }
     Ok(())
 }
