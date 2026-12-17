@@ -26,6 +26,8 @@ pub struct Registration {
     pub description: String,
     #[serde(default)]
     pub autostart: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub restart_on_failure: bool,
 }
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(tag = "status", rename_all = "snake_case")]
@@ -72,6 +74,10 @@ impl Registration {
                 "Service definitions cannot contain control characters"
             );
         }
+        ensure!(
+            !self.restart_on_failure || self.autostart,
+            "restart_on_failure requires autostart"
+        );
         ensure!(
             self.args.iter().map(String::len).sum::<usize>() + self.description.len() <= 64 * 1024,
             "Fixed service profile is too large"
@@ -134,10 +140,15 @@ fn unix_definition(service: &Service, profile: &Registration) -> Result<String> 
                 .collect::<Vec<_>>()
                 .join(" ");
             format!(
-                "[Unit]\nDescription={}\n[Service]\nType=simple\nExecStart={}\nWorkingDirectory={}\nRestart=no\nUMask=0077\n{}",
+                "[Unit]\nDescription={}\n[Service]\nType=simple\nExecStart={}\nWorkingDirectory={}\n{}UMask=0077\n{}",
                 profile.description.replace('%', "%%"),
                 command,
                 text(&profile.cwd)?.replace('%', "%%"),
+                if profile.restart_on_failure {
+                    "Restart=on-failure\nRestartSec=5\n"
+                } else {
+                    "Restart=no\n"
+                },
                 if profile.autostart {
                     "[Install]\nWantedBy=default.target\n"
                 } else {
@@ -150,12 +161,18 @@ fn unix_definition(service: &Service, profile: &Registration) -> Result<String> 
                 .chain(profile.args.iter().map(String::as_str))
                 .map(|value| format!("<string>{}</string>", xml(value)))
                 .collect::<String>();
+            let keep_alive = if profile.restart_on_failure {
+                "<key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict><key>ThrottleInterval</key><integer>5</integer>"
+            } else {
+                "<key>KeepAlive</key><false/>"
+            };
             format!(
-                "<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>Label</key><string>{}</string><key>ProgramArguments</key><array>{}</array><key>WorkingDirectory</key><string>{}</string><key>RunAtLoad</key><{}/><key>KeepAlive</key><false/></dict></plist>\n",
+                "<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>Label</key><string>{}</string><key>ProgramArguments</key><array>{}</array><key>WorkingDirectory</key><string>{}</string><key>RunAtLoad</key><{}/>{}</dict></plist>\n",
                 xml(&service.name),
                 args,
                 xml(text(&profile.cwd)?),
-                if profile.autostart { "true" } else { "false" }
+                if profile.autostart { "true" } else { "false" },
+                keep_alive
             )
         }
         ServiceManager::ScheduledTask => {
@@ -184,12 +201,18 @@ fn task_xml(service: &Service, profile: &Registration, sid: &str) -> Result<Stri
     } else {
         "<Triggers/>".into()
     };
+    let restart = if profile.restart_on_failure {
+        "<RestartOnFailure><Interval>PT1M</Interval><Count>3</Count></RestartOnFailure>"
+    } else {
+        ""
+    };
     Ok(format!(
-        r#"<?xml version="1.0" encoding="UTF-16"?><Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task"><RegistrationInfo><Description>{}</Description><URI>\{}</URI></RegistrationInfo>{}<Principals><Principal id="Author"><UserId>{}</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals><Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><Enabled>true</Enabled><ExecutionTimeLimit>PT0S</ExecutionTimeLimit></Settings><Actions Context="Author"><Exec><Command>{}</Command><Arguments>{}</Arguments><WorkingDirectory>{}</WorkingDirectory></Exec></Actions></Task>"#,
+        r#"<?xml version="1.0" encoding="UTF-16"?><Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task"><RegistrationInfo><Description>{}</Description><URI>\{}</URI></RegistrationInfo>{}<Principals><Principal id="Author"><UserId>{}</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals><Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><Enabled>true</Enabled><ExecutionTimeLimit>PT0S</ExecutionTimeLimit>{}</Settings><Actions Context="Author"><Exec><Command>{}</Command><Arguments>{}</Arguments><WorkingDirectory>{}</WorkingDirectory></Exec></Actions></Task>"#,
         xml(&profile.description),
         xml(&service.name),
         trigger,
         xml(sid),
+        restart,
         xml(text(&profile.executable)?),
         xml(&args),
         xml(text(&profile.cwd)?)
@@ -561,6 +584,7 @@ mod tests {
             cwd: temp.path().to_owned(),
             description: "Disposable & exact".into(),
             autostart: false,
+            restart_on_failure: false,
         };
         (temp, profile)
     }
@@ -576,28 +600,51 @@ mod tests {
         assert!(!unit.contains("[Install]"));
         assert!(unit.contains("$$HOME %%value%%"));
         assert!(unit.contains("Restart=no"));
+        assert!(!unit.contains("RestartSec="));
         profile.autostart = true;
         assert!(
             unix_definition(&service, &profile)
                 .unwrap()
                 .contains("WantedBy=default.target")
         );
+        profile.restart_on_failure = true;
+        let restart_unit = unix_definition(&service, &profile).unwrap();
+        assert!(restart_unit.contains("Restart=on-failure\nRestartSec=5\n"));
+        assert!(!restart_unit.contains("Restart=no"));
         service.manager = ServiceManager::LaunchAgent;
         profile.autostart = false;
+        profile.restart_on_failure = false;
         let plist = unix_definition(&service, &profile).unwrap();
         assert!(plist.contains("<key>RunAtLoad</key><false/>"));
         assert!(plist.contains("<key>KeepAlive</key><false/>"));
+        assert!(!plist.contains("ThrottleInterval"));
         assert!(plist.contains("quote&quot; and trailing\\"));
+        profile.restart_on_failure = true;
+        assert!(
+            profile.validate().is_err(),
+            "restart_on_failure without autostart must be rejected"
+        );
+        profile.autostart = true;
+        assert!(profile.validate().is_ok());
+        let restart_plist = unix_definition(&service, &profile).unwrap();
+        assert!(restart_plist.contains("<key>RunAtLoad</key><true/>"));
+        assert!(restart_plist.contains(
+            "<key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict><key>ThrottleInterval</key><integer>5</integer>"
+        ));
+        profile.autostart = false;
+        profile.restart_on_failure = false;
         let task = task_xml(&service, &profile, "S-1-5-21-test").unwrap();
         assert!(task.contains("<Triggers/>"));
         assert!(!task.contains("RegistrationTrigger"));
+        assert!(!task.contains("RestartOnFailure"));
         assert!(task.contains("<Enabled>true</Enabled>"));
         profile.autostart = true;
-        assert!(
-            task_xml(&service, &profile, "S-1-5-21-test")
-                .unwrap()
-                .contains("<LogonTrigger>")
-        );
+        profile.restart_on_failure = true;
+        let restart_task = task_xml(&service, &profile, "S-1-5-21-test").unwrap();
+        assert!(restart_task.contains("<LogonTrigger>"));
+        assert!(restart_task.contains(
+            "<RestartOnFailure><Interval>PT1M</Interval><Count>3</Count></RestartOnFailure>"
+        ));
     }
     #[test]
     fn launchagent_diagnostic_description_is_not_a_native_profile_field() {

@@ -1,4 +1,4 @@
-//! Retire only a completed fixed no-autostart registration. Caller-owned locks
+//! Retire only a settled fixed registration. Caller-owned locks
 //! and the original operation receipt remain required. Native managers provide
 //! no atomic snapshot-CAS: a same-owner administrator can race the final read.
 use super::{Registration, destination, profile_matches, unix_definition};
@@ -6,7 +6,10 @@ use crate::installation::{self, ActionOutcome, CheckedSnapshot, Service, Service
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::{fs, path::Path};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(tag = "status", rename_all = "snake_case")]
@@ -125,7 +128,13 @@ pub fn is_retired(service: &Service) -> Result<bool> {
     }
 }
 
-fn inactive(current: &Value, manager: &ServiceManager) -> Option<ActionOutcome> {
+fn inactive(
+    current: &Value,
+    manager: &ServiceManager,
+    autostart: bool,
+    restart_on_failure: bool,
+) -> Option<ActionOutcome> {
+    let expected_unit_state = if autostart { "enabled" } else { "static" };
     let safe = current["active"] == false
         && current["transitioning"] == false
         && current["masked"] == false
@@ -133,11 +142,18 @@ fn inactive(current: &Value, manager: &ServiceManager) -> Option<ActionOutcome> 
         && current["start_allowed"] == true
         && match manager {
             ServiceManager::SystemdUser => {
-                current["native"]["UnitFileState"] == "static"
+                current["native"]["UnitFileState"] == expected_unit_state
                     && current["native"]["DropInPaths"] == ""
                     && current["native"]["ActiveState"] == "inactive"
+                    && (!autostart
+                        || current["native"]["Names"].as_str().is_some_and(|names| {
+                            names == current["service"]["name"].as_str().unwrap_or("")
+                        }))
             }
-            ServiceManager::LaunchAgent => current["native"]["disabled_override"].is_null(),
+            ServiceManager::LaunchAgent => {
+                current["native"]["disabled_override"].is_null()
+                    && (!restart_on_failure || current["loaded"] == false)
+            }
             ServiceManager::ScheduledTask => {
                 current["enabled"] == true
                     && current["native"]["instances"]
@@ -153,7 +169,60 @@ fn inactive(current: &Value, manager: &ServiceManager) -> Option<ActionOutcome> 
     })
 }
 
-/// Retire a fixed no-autostart profile after its original operation has settled.
+fn verified_systemd_wants_link(unit_path: &Path, service_name: &str) -> Result<Option<PathBuf>> {
+    let parent = unit_path.parent().context("Missing unit parent")?;
+    for entry in fs::read_dir(parent)? {
+        let entry = entry?;
+        let name = entry.file_name();
+        let Some(name) = name.to_str() else {
+            continue;
+        };
+        if name == "default.target.wants" {
+            continue;
+        }
+        if name.ends_with(".wants") || name.ends_with(".requires") || name.ends_with(".upholds") {
+            let extra = entry.path().join(service_name);
+            match fs::symlink_metadata(&extra) {
+                Ok(_) => return Ok(None),
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(error) => return Err(error).context("Inspect systemd enablement directories"),
+            }
+        }
+    }
+    let wants_dir = parent.join("default.target.wants");
+    let dir_meta = match fs::symlink_metadata(&wants_dir) {
+        Ok(meta) => meta,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(error).context("Inspect default.target.wants"),
+    };
+    if !dir_meta.is_dir() || crate::installation_exchange::is_pointer(&dir_meta) {
+        return Ok(None);
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if dir_meta.uid() != unsafe { libc::geteuid() } || dir_meta.mode() & 0o022 != 0 {
+            return Ok(None);
+        }
+    }
+    let link = wants_dir.join(service_name);
+    let link_meta = match fs::symlink_metadata(&link) {
+        Ok(meta) => meta,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(error).context("Inspect default.target.wants link"),
+    };
+    if !link_meta.file_type().is_symlink() {
+        return Ok(None);
+    }
+    let target = fs::read_link(&link)?;
+    let relative = Path::new("..").join(service_name);
+    if target != unit_path && target != relative {
+        return Ok(None);
+    }
+    Ok(Some(link))
+}
+
+/// Retire a fixed profile after its original operation has settled.
 /// It never stops, enables, unmasks, repairs, or recursively cleans anything.
 /// Callers serialize cooperating writers. Native managers have no atomic CAS;
 /// same-owner edits after the final observation remain a documented race.
@@ -164,12 +233,6 @@ pub fn retire(
 ) -> Result<RetirementOutcome> {
     service.validate()?;
     profile.validate()?;
-    if profile.autostart {
-        return Ok(refused(
-            "autostart_profile",
-            "Only no-autostart operation profiles may be retired",
-        ));
-    }
     if expected["service"] != serde_json::to_value(service)?
         || !profile_matches(service, profile, expected)?
     {
@@ -196,7 +259,12 @@ pub fn retire(
                     message: "Current profile differs".into(),
                 }));
             }
-            Ok(inactive(current, &service.manager))
+            Ok(inactive(
+                current,
+                &service.manager,
+                profile.autostart,
+                profile.restart_on_failure,
+            ))
         },
     )?;
     let current = match checked {
@@ -223,7 +291,18 @@ pub fn retire(
             "Definition does not match the generated fixed profile",
         ));
     }
-    retire_unix(service, &path, &current, &file)
+    let wants_link = if service.manager == ServiceManager::SystemdUser && profile.autostart {
+        let Some(link) = verified_systemd_wants_link(&path, &service.name)? else {
+            return Ok(refused(
+                "unexpected_enablement",
+                "Existing systemd enablement topology differs and was preserved",
+            ));
+        };
+        Some(link)
+    } else {
+        None
+    };
+    retire_unix(service, &path, wants_link.as_deref(), &current, &file)
 }
 
 fn remove_definition(path: &Path, expected: &Value) -> Result<()> {
@@ -245,12 +324,22 @@ fn settle_retirement(mutate: impl FnOnce() -> Result<()>) -> RetirementOutcome {
 fn retire_unix(
     service: &Service,
     path: &Path,
+    wants_link: Option<&Path>,
     current: &Value,
     file: &Value,
 ) -> Result<RetirementOutcome> {
     let outcome = settle_retirement(|| -> Result<()> {
         match service.manager {
             ServiceManager::SystemdUser => {
+                if let Some(link) = wants_link {
+                    ensure!(
+                        verified_systemd_wants_link(path, &service.name)?.as_deref() == Some(link),
+                        "Systemd enablement link changed before removal"
+                    );
+                    fs::remove_file(link)?;
+                    #[cfg(unix)]
+                    fs::File::open(link.parent().context("Missing wants parent")?)?.sync_all()?;
+                }
                 remove_definition(path, file)?;
                 installation::checked(installation::systemctl(&["daemon-reload"]))?;
             }
@@ -324,7 +413,7 @@ fn retire_task(
         {
             return Ok(refused(
                 "task_definition_mismatch",
-                "Full current-user no-trigger task definition differs",
+                "Full current-user task definition differs",
             ));
         }
         let observed = crate::installation_windows::view(&scheduler, &task, expired)?.0;
@@ -363,16 +452,17 @@ mod tests {
 
     #[test]
     fn retire_requires_known_inactive_unpaused_no_process_state() {
-        let original = json!({"active":false,"transitioning":false,"masked":false,
+        let original = json!({"active":false,"transitioning":false,"masked":false,"loaded":false,
+            "service":{"name":"example.service"},
             "processes":[],"start_allowed":true,"enabled":true,
             "native":{"UnitFileState":"static","ActiveState":"inactive","DropInPaths":"",
-                      "disabled_override":null,"instances":[]}});
+                      "Names":"example.service","disabled_override":null,"instances":[]}});
         for manager in [
             ServiceManager::SystemdUser,
             ServiceManager::LaunchAgent,
             ServiceManager::ScheduledTask,
         ] {
-            assert!(inactive(&original, &manager).is_none());
+            assert!(inactive(&original, &manager, false, false).is_none());
             for (key, value) in [
                 ("active", json!(true)),
                 ("active", Value::Null),
@@ -385,7 +475,7 @@ mod tests {
                 let mut changed = original.clone();
                 changed[key] = value;
                 assert!(
-                    inactive(&changed, &manager).is_some(),
+                    inactive(&changed, &manager, false, false).is_some(),
                     "{manager:?} accepted {key}"
                 );
             }
@@ -420,11 +510,77 @@ mod tests {
         ] {
             let mut changed = original.clone();
             changed["native"][key] = value;
-            assert!(inactive(&changed, &manager).is_some());
+            assert!(inactive(&changed, &manager, false, false).is_some());
         }
+        let mut autostart_enabled = original.clone();
+        autostart_enabled["native"]["UnitFileState"] = json!("enabled");
+        assert!(inactive(&autostart_enabled, &ServiceManager::SystemdUser, true, true).is_none());
+        assert!(inactive(&original, &ServiceManager::SystemdUser, true, false).is_some());
+        let mut aliased = autostart_enabled.clone();
+        aliased["native"]["Names"] = json!("example.service alias.service");
+        assert!(inactive(&aliased, &ServiceManager::SystemdUser, true, true).is_some());
+        let mut autostart_disabled = original.clone();
+        autostart_disabled["native"]["UnitFileState"] = json!("disabled");
+        assert!(
+            inactive(
+                &autostart_disabled,
+                &ServiceManager::SystemdUser,
+                true,
+                false
+            )
+            .is_some()
+        );
+        let mut loaded_launchd = original.clone();
+        loaded_launchd["loaded"] = json!(true);
+        assert!(inactive(&loaded_launchd, &ServiceManager::LaunchAgent, false, false).is_none());
+        assert!(inactive(&loaded_launchd, &ServiceManager::LaunchAgent, true, true).is_some());
+        assert!(inactive(&original, &ServiceManager::LaunchAgent, true, true).is_none());
         let mut disabled = original;
         disabled["enabled"] = json!(false);
-        assert!(inactive(&disabled, &ServiceManager::ScheduledTask).is_some());
+        assert!(inactive(&disabled, &ServiceManager::ScheduledTask, false, false).is_some());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn systemd_wants_link_verification_rejects_extra_or_foreign_links() {
+        use std::os::unix::fs::symlink;
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("systemd-user");
+        crate::private_create_dir(&root).unwrap();
+        let unit = root.join("owned.service");
+        crate::private_create(&unit, b"[Unit]\n").unwrap();
+        assert_eq!(
+            verified_systemd_wants_link(&unit, "owned.service").unwrap(),
+            None
+        );
+        let default_wants = root.join("default.target.wants");
+        crate::private_create_dir(&default_wants).unwrap();
+        let link = default_wants.join("owned.service");
+        symlink(&unit, &link).unwrap();
+        assert_eq!(
+            verified_systemd_wants_link(&unit, "owned.service").unwrap(),
+            Some(link.clone())
+        );
+        // An extra administrator-created wants link refuses retirement.
+        let extra_wants = root.join("graphical-session.target.wants");
+        crate::private_create_dir(&extra_wants).unwrap();
+        symlink(&unit, extra_wants.join("owned.service")).unwrap();
+        assert_eq!(
+            verified_systemd_wants_link(&unit, "owned.service").unwrap(),
+            None
+        );
+        fs::remove_file(extra_wants.join("owned.service")).unwrap();
+        assert_eq!(
+            verified_systemd_wants_link(&unit, "owned.service").unwrap(),
+            Some(link.clone())
+        );
+        // A symlink pointing elsewhere refuses retirement.
+        fs::remove_file(&link).unwrap();
+        symlink(root.join("other.service"), &link).unwrap();
+        assert_eq!(
+            verified_systemd_wants_link(&unit, "owned.service").unwrap(),
+            None
+        );
     }
 
     fn definition_fixture() -> (tempfile::TempDir, std::path::PathBuf) {

@@ -272,6 +272,15 @@ pub(crate) fn action_snapshot(
     Ok(CheckedSnapshot::Confirmed(second))
 }
 
+/// Whether a service snapshot represents a manager-scheduled crash-restart backoff
+/// (`systemd` `activating`/`auto-restart` or `launchd` `spawn scheduled`), during
+/// which `Stop` may cancel the pending restart while `Start` and retirement remain refused.
+pub fn is_restart_backoff(current: &Value) -> bool {
+    (current["native"]["ActiveState"] == "activating"
+        && current["native"]["SubState"] == "auto-restart")
+        || current["native"]["properties"]["state"] == "spawn scheduled"
+}
+
 fn action_refusal(current: &Value, action: ServiceAction) -> Option<ActionOutcome> {
     if current["definition_matches"] != true {
         return Some(refused(
@@ -279,7 +288,8 @@ fn action_refusal(current: &Value, action: ServiceAction) -> Option<ActionOutcom
             "The effective definition does not match the enrolled definition",
         ));
     }
-    if current["transitioning"] != false {
+    let restart_backoff = action == ServiceAction::Stop && is_restart_backoff(current);
+    if current["transitioning"] != false && !restart_backoff {
         return Some(refused(
             "transitioning_or_unknown",
             "The service has a pending transition or unknown state",
@@ -912,6 +922,19 @@ mod tests {
         view["masked"] = json!(false);
         view["transitioning"] = Value::Null;
         assert!(action_refusal(&view, ServiceAction::Stop).is_some());
+        let mut backoff = json!({
+            "definition_matches": true,
+            "transitioning": true,
+            "enabled": true,
+            "start_allowed": true,
+            "masked": false,
+            "native": {"ActiveState": "activating", "SubState": "auto-restart"}
+        });
+        assert!(action_refusal(&backoff, ServiceAction::Stop).is_none());
+        assert!(action_refusal(&backoff, ServiceAction::Start).is_some());
+        backoff["native"] = json!({"properties": {"state": "spawn scheduled"}});
+        assert!(action_refusal(&backoff, ServiceAction::Stop).is_none());
+        assert!(action_refusal(&backoff, ServiceAction::Start).is_some());
     }
     #[test]
     fn properties_preserve_unknown_and_reject_duplicate() {
