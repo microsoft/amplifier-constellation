@@ -85,6 +85,7 @@ mod fixture {
                     cwd: self.root.clone(),
                     description: format!("Disposable lifetime {} {role}", self.id),
                     autostart: false,
+                    restart_on_failure: false,
                 },
             ))
         }

@@ -510,26 +510,14 @@ impl Session {
                         if !application_bound {
                             return Ok(None);
                         }
-                        let mut current = native.clone();
-                        service_application::augment(
+                        validate_application_action(
                             &self.enrollment,
                             &self.driver.canonical,
                             &name,
-                            &mut current,
-                        )?;
-                        if current != expected {
-                            return Ok(Some(ActionOutcome::Refused {
-                                code: "stale_snapshot".into(),
-                                message: "Service/application generation changed".into(),
-                            }));
-                        }
-                        if current["application"]["status"] == "unconfirmed" {
-                            return Ok(Some(ActionOutcome::Refused {
-                                code: "application_unconfirmed".into(),
-                                message: "Cannot establish owned service application".into(),
-                            }));
-                        }
-                        Ok(None)
+                            action,
+                            &expected,
+                            native,
+                        )
                     },
                 )?;
                 match outcome {
@@ -883,9 +871,190 @@ pub fn main_entry() {
     }
 }
 
+fn validate_application_action(
+    enrollment: &Enrollment,
+    driver: &Path,
+    name: &str,
+    action: ServiceAction,
+    expected: &Value,
+    native: &Value,
+) -> Result<Option<ActionOutcome>> {
+    let mut current = native.clone();
+    service_application::augment(enrollment, driver, name, &mut current)?;
+    if current != *expected {
+        return Ok(Some(ActionOutcome::Refused {
+            code: "stale_snapshot".into(),
+            message: "Service/application generation changed".into(),
+        }));
+    }
+    if current["application"]["status"] == "unconfirmed"
+        && !(action == ServiceAction::Stop
+            && service_application::backoff_stop_allowed(enrollment, name, native)?)
+    {
+        return Ok(Some(ActionOutcome::Refused {
+            code: "application_unconfirmed".into(),
+            message: "Cannot establish owned service application".into(),
+        }));
+    }
+    Ok(None)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn application_backoff_allows_stop_only_when_no_owned_process_is_live() {
+        let temporary = match std::env::var_os("CONSTELLATION_NATIVE_TEST_ROOT") {
+            Some(root) => tempfile::tempdir_in(root).unwrap(),
+            None => tempfile::tempdir().unwrap(),
+        };
+        let root = temporary.path().canonicalize().unwrap();
+        amplifier_native_platform::private_dir(&root).unwrap();
+        let config_path = root.join("owner.json");
+        let receipt_path = root.join("application.json");
+        let exe = std::env::current_exe().unwrap();
+        let mut data = json!({
+            "version": 1,
+            "services": {
+                "controller": {
+                    "manager": if cfg!(windows) { "scheduled_task" } else if cfg!(target_os = "macos") { "launch_agent" } else { "systemd_user" },
+                    "name": "unused-fixture",
+                    "definition_path": null
+                }
+            },
+            "service_applications": {
+                "controller": {
+                    "executable": exe,
+                    "args": [],
+                    "cwd": root,
+                    "identity_path": receipt_path
+                }
+            }
+        });
+        data["registrations"] = json!({
+            "controller": {
+                "executable": exe,
+                "args": ["--config", config_path, "service-run", "--service", "controller"],
+                "cwd": root,
+                "description": "Fixture service",
+                "autostart": true,
+                "restart_on_failure": true
+            }
+        });
+        amplifier_native_platform::private_write(&config_path, &serde_json::to_vec(&data).unwrap())
+            .unwrap();
+        let enrollment = Enrollment::load(&config_path).unwrap();
+
+        for native in [
+            json!({
+                "active": null,
+                "transitioning": true,
+                "processes": [],
+                "native": {"ActiveState": "activating", "SubState": "auto-restart"}
+            }),
+            json!({
+                "active": null,
+                "transitioning": true,
+                "processes": [],
+                "native": {"properties": {"state": "spawn scheduled"}}
+            }),
+        ] {
+            let mut expected = native.clone();
+            service_application::augment(&enrollment, &exe, "controller", &mut expected).unwrap();
+            assert_eq!(expected["application"]["status"], "unconfirmed");
+            assert!(
+                validate_application_action(
+                    &enrollment,
+                    &exe,
+                    "controller",
+                    ServiceAction::Stop,
+                    &expected,
+                    &native,
+                )
+                .unwrap()
+                .is_none()
+            );
+            assert!(matches!(
+                validate_application_action(
+                    &enrollment,
+                    &exe,
+                    "controller",
+                    ServiceAction::Start,
+                    &expected,
+                    &native,
+                )
+                .unwrap(),
+                Some(ActionOutcome::Refused { code, .. }) if code == "application_unconfirmed"
+            ));
+        }
+
+        // A live retained process still blocks Stop as unconfirmed.
+        let live = amplifier_native_platform::process::identity(std::process::id())
+            .unwrap()
+            .unwrap();
+        amplifier_native_platform::private_write(
+            &receipt_path,
+            &serde_json::to_vec(
+                &json!({"schema":1,"service":"controller","supervisor":live,"application":live}),
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        let backoff = json!({
+            "active": null,
+            "transitioning": true,
+            "processes": [],
+            "native": {"ActiveState": "activating", "SubState": "auto-restart"}
+        });
+        let mut expected = backoff.clone();
+        service_application::augment(&enrollment, &exe, "controller", &mut expected).unwrap();
+        assert!(matches!(
+            validate_application_action(
+                &enrollment,
+                &exe,
+                "controller",
+                ServiceAction::Stop,
+                &expected,
+                &backoff,
+            )
+            .unwrap(),
+            Some(ActionOutcome::Refused { code, .. }) if code == "application_unconfirmed"
+        ));
+
+        // A drifted snapshot is refused as stale_snapshot before considering backoff Stop.
+        let mut drifted = expected.clone();
+        drifted["native"]["SubState"] = json!("dead");
+        assert!(matches!(
+            validate_application_action(
+                &enrollment,
+                &exe,
+                "controller",
+                ServiceAction::Stop,
+                &drifted,
+                &backoff,
+            )
+            .unwrap(),
+            Some(ActionOutcome::Refused { code, .. }) if code == "stale_snapshot"
+        ));
+
+        // An uninspectable receipt path (e.g. parent replaced by a regular file after load)
+        // fails closed rather than treating the receipt as absent.
+        let bad_parent = root.join("receipt-parent");
+        amplifier_native_platform::private_dir(&bad_parent).unwrap();
+        let bad_receipt = bad_parent.join("nested.json");
+        data["service_applications"]["controller"]["identity_path"] = json!(bad_receipt);
+        let bad_config = root.join("owner-bad.json");
+        amplifier_native_platform::private_write(&bad_config, &serde_json::to_vec(&data).unwrap())
+            .unwrap();
+        let bad_enrollment = Enrollment::load(&bad_config).unwrap();
+        std::fs::remove_dir(&bad_parent).unwrap();
+        amplifier_native_platform::private_write(&bad_parent, b"not a directory").unwrap();
+        assert!(
+            !service_application::backoff_stop_allowed(&bad_enrollment, "controller", &backoff)
+                .unwrap()
+        );
+    }
 
     #[test]
     fn tree_scope_digest_binds_every_enrolled_profile_field() {

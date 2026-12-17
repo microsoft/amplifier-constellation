@@ -134,10 +134,15 @@ administrator between observation and dispatch. The owner observes settlement
 and owns restore planning; independent pauses stay paused.
 
 Fresh service setup uses `registrations[name] = {executable,args,cwd,description,
-autostart:false}` for an already configured service name. No request supplies these
-values. Creation does not start the service; repeats only observe exact existing
-definitions. Existing mismatches, masks and disable settings are preserved.
-`autostart` selects future login behavior on fresh registration only.
+autostart:false,restart_on_failure:false}` for an already configured service name.
+No request supplies these values. Creation does not start the service; repeats only
+observe exact existing definitions. Existing mismatches, masks and disable settings
+are preserved. `autostart` selects future login behavior on fresh registration only;
+`restart_on_failure` (optional, default `false`) requires `autostart: true` and
+configures manager crash recovery (`Restart=on-failure` / `KeepAlive.SuccessfulExit=false`
+/ `RestartOnFailure`). `service.action` permits `stop` (never `start`) during
+manager-scheduled restart backoff (`auto-restart` / `spawn scheduled`) when no owned
+process remains live.
 
 The [service snapshot reference](SERVICE-SNAPSHOT.md) specifies every common key,
 its type, native manager fields, process identities and optional application

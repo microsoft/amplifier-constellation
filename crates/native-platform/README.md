@@ -25,10 +25,14 @@ uses [two explicit native renames](../native-platform-driver/PROTOCOL.md), with 
 observable gap. It is separate from protected JSON writes and is not an atomic
 app/venv swap; the domain owns the transaction journal, verification and rollback.
 
-Fixed operation workers can use Rust `registration::register` with
-`autostart: false`, followed by the existing checked start. After the worker
-settles, `registration::retire(service, profile, expected_snapshot)` removes only
-that exact inactive profile. It checks the current owner, protected definition
+Fixed operation workers and managed services can use Rust `registration::register`
+with `autostart: false` (default) or `autostart: true` and optional
+`restart_on_failure: true` (which requires `autostart: true` because launchd's
+`KeepAlive` implies `RunAtLoad`), followed by the existing checked start. After the
+service stops or settles, `registration::retire(service, profile, expected_snapshot)`
+removes only that exact inactive profile (including its verified
+`default.target.wants` link on Linux when `autostart: true`, refusing unexpected
+enablement links or aliases). It checks the current owner, protected definition
 and parent, unchanged definition/process observations, and independent pauses.
 Windows additionally compares the full normalized current-user task, including
 triggers and principal. Retirement never stops, enables, unmasks, repairs, or

@@ -277,6 +277,46 @@ fn chain_to(child: &Value, ancestor: &Value) -> Result<Vec<Value>> {
 
 /// Preserve native roles. The application field is an additional proved link,
 /// never a renamed TaskScheduler engine/MainPID or a best-effort live PID.
+fn ensure_no_live_retained_receipt(identity_path: &Path, name: &str) -> Result<()> {
+    let parent = identity_path
+        .parent()
+        .context("Missing service receipt parent")?;
+    amplifier_native_platform::validate_private_directory(parent)?;
+    match fs::symlink_metadata(identity_path) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(error.into()),
+        Ok(_) => {}
+    }
+    config::protected_file(identity_path)?;
+    let retained: Value = serde_json::from_slice(&fs::read(identity_path)?)?;
+    ensure!(
+        retained["schema"] == 1 && retained["service"] == name,
+        "Unrecognized retained service receipt"
+    );
+    for key in ["supervisor", "application"] {
+        ensure!(
+            !process::matches(&retained[key])?,
+            "Native service is inactive but an owned process remains live"
+        );
+    }
+    Ok(())
+}
+
+/// Whether `Stop` may cancel a manager-scheduled crash-restart backoff for an
+/// application-bound service when no manager or retained application processes are live.
+pub fn backoff_stop_allowed(enrollment: &Enrollment, name: &str, native: &Value) -> Result<bool> {
+    let Some(application) = enrollment.config.service_applications.get(name) else {
+        return Ok(false);
+    };
+    if !amplifier_native_platform::installation::is_restart_backoff(native) {
+        return Ok(false);
+    }
+    if !native["processes"].as_array().is_some_and(|p| p.is_empty()) {
+        return Ok(false);
+    }
+    Ok(ensure_no_live_retained_receipt(&application.identity_path, name).is_ok())
+}
+
 pub fn augment(
     enrollment: &Enrollment,
     driver: &Path,
@@ -295,21 +335,7 @@ pub fn augment(
                         .is_some_and(|p| p.is_empty()),
                 "Native service still has process/transition evidence"
             );
-            if application.identity_path.exists() {
-                config::protected_file(&application.identity_path)?;
-                let retained: Value =
-                    serde_json::from_slice(&fs::read(&application.identity_path)?)?;
-                ensure!(
-                    retained["schema"] == 1 && retained["service"] == name,
-                    "Unrecognized retained service receipt"
-                );
-                for key in ["supervisor", "application"] {
-                    ensure!(
-                        !process::matches(&retained[key])?,
-                        "Native service is inactive but an owned process remains live"
-                    );
-                }
-            }
+            ensure_no_live_retained_receipt(&application.identity_path, name)?;
             return Ok(json!({"status":"absent"}));
         }
         ensure!(

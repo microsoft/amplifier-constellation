@@ -21,6 +21,15 @@ fn registration_profile_has_no_implicit_autostart_or_request_command_fields() {
     )
     .unwrap();
     assert!(!profile.autostart);
+    assert!(!profile.restart_on_failure);
+    let serialized = serde_json::to_value(&profile).unwrap();
+    assert!(serialized.get("restart_on_failure").is_none());
+    let mut with_restart = profile.clone();
+    with_restart.restart_on_failure = true;
+    assert_eq!(
+        serde_json::to_value(&with_restart).unwrap()["restart_on_failure"],
+        json!(true)
+    );
     assert!(serde_json::from_value::<Registration>(json!({"executable":"/fixed/app","args":[],"cwd":"/fixed/home","description":"owned","shell":"unexpected"})).is_err());
 }
 
@@ -131,7 +140,7 @@ fn checked_retirement_preserves_active_changed_and_partial_states() {
         assert!(installation::manager_registration_exists(&manager_only).unwrap());
     }
     let definition = std::fs::read(fixture.service.definition_path.as_ref().unwrap()).unwrap();
-    let mut changes = vec!["args", "exe", "cwd", "autostart"];
+    let mut changes = vec!["args", "exe", "cwd", "autostart", "restart_on_failure"];
     if !cfg!(target_os = "macos") {
         changes.push("description"); // LaunchAgent definitions do not encode this diagnostic field.
     }
@@ -143,6 +152,10 @@ fn checked_retirement_preserves_active_changed_and_partial_states() {
             "cwd" => changed.cwd = fixture._temp.path().canonicalize().unwrap(),
             "description" => changed.description.push_str(" changed"),
             "autostart" => changed.autostart = true,
+            "restart_on_failure" => {
+                changed.autostart = true;
+                changed.restart_on_failure = true;
+            }
             _ => unreachable!(),
         }
         assert!(
@@ -205,6 +218,42 @@ fn checked_retirement_preserves_active_changed_and_partial_states() {
     let mut invalid = fixture.service.clone();
     invalid.name = "--not-a-service".into();
     assert!(installation::manager_registration_exists(&invalid).is_err());
+}
+
+#[test]
+#[ignore = "creates, starts, stops and retires a disposable autostart+restart_on_failure service"]
+fn autostart_and_restart_on_failure_profile_starts_stops_and_retires() {
+    assert_eq!(
+        std::env::var("CONSTELLATION_INSTALLATION_SMOKE").as_deref(),
+        Ok("1")
+    );
+    let mut fixture = Fixture::new(true);
+    fixture.profile.restart_on_failure = true;
+    assert_eq!(
+        registration::register(&fixture.service, &fixture.profile).unwrap(),
+        RegistrationOutcome::Registered { created: true }
+    );
+    let registered = settled_snapshot(&fixture.service);
+    assert_eq!(registered["active"], false);
+    assert!(
+        registration::profile_matches(&fixture.service, &fixture.profile, &registered).unwrap()
+    );
+    assert_eq!(
+        installation::request_state(&fixture.service, ServiceAction::Start, &registered).unwrap(),
+        ActionOutcome::Accepted
+    );
+    let active = wait_activity(&fixture.service, true);
+    assert_eq!(
+        installation::request_state(&fixture.service, ServiceAction::Stop, &active).unwrap(),
+        ActionOutcome::Accepted
+    );
+    let inactive = wait_activity(&fixture.service, false);
+    assert_eq!(
+        registration::retire(&fixture.service, &fixture.profile, &inactive).unwrap(),
+        RetirementOutcome::Retired { removed: true }
+    );
+    assert!(registration::is_retired(&fixture.service).unwrap());
+    assert!(!installation::manager_registration_exists(&fixture.service).unwrap());
 }
 fn wait_activity(service: &Service, active: bool) -> Value {
     let deadline = Instant::now() + Duration::from_secs(30);
@@ -410,6 +459,7 @@ impl Fixture {
             cwd,
             description: "Disposable no-start service α".into(),
             autostart,
+            restart_on_failure: false,
         };
         Self {
             service,
