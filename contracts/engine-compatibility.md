@@ -7,12 +7,12 @@ protocol and access boundary.
 
 The SDK, negotiation and exception commitments apply to participating protocol
 integrations. The selection and binding commitments apply to implementations
-that expose configurable engines/models; engine-catalog and qualification
-commitments apply to each engine owner that supplies a selectable catalog. They
-are active agreements for those designs, not a requirement that every Agent
-Instance contain one selected engine. Other architectures keep their
-[outward boundary](agent-instance.md) and the protocols they advertise without
-adopting a particular engine's catalog or internal transport.
+that expose configurable engines/models; catalog and qualification commitments
+apply to an engine the family itself supplies. They are active agreements for
+those designs, not a requirement that every Agent Instance contain one selected
+engine. Other architectures keep their [outward boundary](agent-instance.md)
+and the protocols they advertise without adopting a particular engine's catalog
+or internal transport.
 
 **Example:** A catalog gains a faster model. Existing work keeps its configured
 model and route. An explicit selection is validated; unsupported history or
@@ -52,15 +52,15 @@ capabilities produce a useful explanation instead of a silent substitute.
    [Agent Instance](agent-instance.md) continues; engine-private history and
    sessions are not migrated implicitly.
    This host-specific rule does not prescribe how other Agent Instance designs
-   replace their internals while preserving outward promises. Each engine owner
-   that supplies a selectable catalog maintains the latest verified useful
-   classes for capability, speed and cost, with separate media and decision
-   classes. Catalog appearance alone is not qualification; every historical
-   generation need not remain executable. That engine owner owns concrete IDs,
-   dated capability records and provider adaptations. Configuration clients
-   share those choices and validation; adapters neither duplicate catalogs nor
-   infer capabilities from names. Independent engines keep their own model
-   policies; no shared selection service or particular engine is required.
+   replace their internals while preserving outward promises. An engine the
+   family itself supplies maintains the latest verified useful classes for
+   capability, speed and cost, with separate media and decision classes.
+   Catalog appearance alone is not qualification; every historical generation
+   need not remain executable. Its owner owns concrete IDs, dated capability
+   records and provider adaptations. Configuration clients share those choices
+   and validation; adapters neither duplicate catalogs nor infer capabilities
+   from names. Independent engines keep their own model policies; no shared
+   selection service or particular engine is required.
 
 5. **Persist the resolved binding.** Setup or explicit update resolves a class
    to model ID, provider, endpoint/deployment and account route. Prefer versioned
@@ -101,7 +101,8 @@ it; an implementation workaround must not silently redefine the agreement.
 
 Each engine owner records its concrete provider transport and model-generation
 commitments, supported routes, compatibility evidence and steering behavior in
-its own agreements and qualification records.
+its own agreements and qualification records; the
+[interface owners](README.md#technical-detail) table locates them.
 
 **Check:** Test both ends with official SDKs: callbacks, notifications before
 terminals, overlapping requests, cancellation, unknown metadata/methods,
