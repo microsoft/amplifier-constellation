@@ -40,6 +40,9 @@ management, execution sessions or callbacks.
   declared protocol support, selected-engine and model/provider commitments.
 - [ACP hosting](profiles/acp-hosting.md): optional shared attention and the
   selected-engine host's input, execution and maintenance behavior.
+- [Cross-device execution capabilities](execution-capabilities.md): optional
+  capability advertisement and remote isolated-environment hosting among linked
+  installations of the same owner.
 
 A contract describes intended behavior, not proof of deployed support. Advertised
 capabilities and combined checks establish what a particular implementation can
