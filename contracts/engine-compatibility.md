@@ -78,23 +78,27 @@ capabilities produce a useful explanation instead of a silent substitute.
    transport, steering, tools, reasoning controls, structured output, media,
    progress and continuation; unsupported combinations are explicit.
 
-7. **Retain the deliberate native transport choice.** Native OpenAI generation
-   targets supported GPT-6-and-later models through Responses WebSockets,
-   including native steering, to use ordered input during ongoing work. Retire
-   older GPT generation execution and HTTP/SSE generation fallback from that path.
-   HTTP still serves setup, discovery, files and other non-generation operations.
-   This does not retire specialized image/decision models or promise support for
-   every future model, Azure/subscription route or compatible gateway. Other
-   providers use their supported transports and negotiated input fallback.
-   Preserve meaningful reasoning and cost/speed choices; retire obsolete branches
-   with clear migration actions while historical sessions remain inspectable.
+7. **Keep engine transport and generation choices deliberate.** An engine may
+   commit to a specific generation transport, model-generation floor or native
+   steering protocol for an explicit provider route, and retire legacy
+   generation paths and fallback transports rather than silently downgrading.
+   Keep non-generation operations (such as setup, discovery and file transfer)
+   and specialized media or decision capabilities separate from those
+   retirements, and verify each route's capabilities independently rather than
+   inferring support from model names, deployments or compatible gateways. Where
+   a provider or route lacks native steering, carry ordered input through
+   negotiated fallback boundaries. Preserve meaningful reasoning and cost/speed
+   choices, and retire obsolete branches with explicit migration actions while
+   historical sessions remain inspectable.
 
 These choices favor reusable protocol machinery and explicit compatibility over
 private wire implementations or automatic substitution. Reconsider an agreed
 choice with affected owners if essential interactions cannot be supported within
 it; an implementation workaround must not silently redefine the agreement.
 
-Native catalogs and transport detail live in [provider documentation](https://github.com/microsoft/amplifier-constellation-runtime/blob/main/docs/providers.md)
+Native Runtime's concrete provider transport and model-generation commitment
+lives in its [execution agreement](https://github.com/microsoft/amplifier-constellation-runtime/blob/main/contracts/execution.md);
+catalogs and transport detail live in [provider documentation](https://github.com/microsoft/amplifier-constellation-runtime/blob/main/docs/providers.md)
 and the [steering design](https://github.com/microsoft/amplifier-constellation-runtime/blob/main/docs/steering-design.md).
 
 **Check:** Test both ends with official SDKs: callbacks, notifications before
