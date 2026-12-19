@@ -7,11 +7,12 @@ protocol and access boundary.
 
 The SDK, negotiation and exception commitments apply to participating protocol
 integrations. The selection and binding commitments apply to implementations
-that expose configurable engines/models; requirements naming Native Runtime
-apply to that implementation. They are active agreements for those designs, not
-a requirement that every Agent Instance contain one selected engine. Other
-architectures keep their [outward boundary](agent-instance.md) and the protocols
-they advertise without adopting Native's catalog or internal transport.
+that expose configurable engines/models; catalog and qualification commitments
+apply to an engine the family itself supplies. They are active agreements for
+those designs, not a requirement that every Agent Instance contain one selected
+engine. Other architectures keep their [outward boundary](agent-instance.md)
+and the protocols they advertise without adopting a particular engine's catalog
+or internal transport.
 
 **Example:** A catalog gains a faster model. Existing work keeps its configured
 model and route. An explicit selection is validated; unsupported history or
@@ -51,14 +52,15 @@ capabilities produce a useful explanation instead of a silent substitute.
    [Agent Instance](agent-instance.md) continues; engine-private history and
    sessions are not migrated implicitly.
    This host-specific rule does not prescribe how other Agent Instance designs
-   replace their internals while preserving outward promises. Native Runtime
-   maintains the latest verified useful classes for capability, speed and cost,
-   with separate media and decision classes. Catalog appearance alone is not qualification; every
-   historical generation need not remain executable. Runtime owns concrete IDs,
-   dated capability records and provider adaptations. Configuration clients share
-   those choices and validation; adapters neither duplicate catalogs nor infer
-   capabilities from names. Independent engines keep their own model policies;
-   no shared selection service or particular engine is required.
+   replace their internals while preserving outward promises. An engine the
+   family itself supplies maintains the latest verified useful classes for
+   capability, speed and cost, with separate media and decision classes.
+   Catalog appearance alone is not qualification; every historical generation
+   need not remain executable. Its owner owns concrete IDs, dated capability
+   records and provider adaptations. Configuration clients share those choices
+   and validation; adapters neither duplicate catalogs nor infer capabilities
+   from names. Independent engines keep their own model policies; no shared
+   selection service or particular engine is required.
 
 5. **Persist the resolved binding.** Setup or explicit update resolves a class
    to model ID, provider, endpoint/deployment and account route. Prefer versioned
@@ -72,30 +74,35 @@ capabilities produce a useful explanation instead of a silent substitute.
 
 6. **Fail clearly rather than substitute.** Do not silently downgrade, switch
    providers or credentials, or move between subscription and API billing.
-   Azure regions/deployments and gateways need their own tested route records.
+   Cloud-hosted or enterprise regions/deployments and gateways need their own
+   tested route records.
    User-operated model servers remain configurable without every model becoming
    a tested class. Advertised support identifies model and access route, including
    transport, steering, tools, reasoning controls, structured output, media,
    progress and continuation; unsupported combinations are explicit.
 
-7. **Retain the deliberate native transport choice.** Native OpenAI generation
-   targets supported GPT-6-and-later models through Responses WebSockets,
-   including native steering, to use ordered input during ongoing work. Retire
-   older GPT generation execution and HTTP/SSE generation fallback from that path.
-   HTTP still serves setup, discovery, files and other non-generation operations.
-   This does not retire specialized image/decision models or promise support for
-   every future model, Azure/subscription route or compatible gateway. Other
-   providers use their supported transports and negotiated input fallback.
-   Preserve meaningful reasoning and cost/speed choices; retire obsolete branches
-   with clear migration actions while historical sessions remain inspectable.
+7. **Keep engine transport and generation choices deliberate.** An engine may
+   commit to a specific generation transport, model-generation floor or native
+   steering protocol for an explicit provider route, and retire legacy
+   generation paths and fallback transports rather than silently downgrading.
+   Keep non-generation operations (such as setup, discovery and file transfer)
+   and specialized media or decision capabilities separate from those
+   retirements, and verify each route's capabilities independently rather than
+   inferring support from model names, deployments or compatible gateways. Where
+   a provider or route lacks native steering, carry ordered input through
+   negotiated fallback boundaries. Preserve meaningful reasoning and cost/speed
+   choices, and retire obsolete branches with explicit migration actions while
+   historical sessions remain inspectable.
 
 These choices favor reusable protocol machinery and explicit compatibility over
 private wire implementations or automatic substitution. Reconsider an agreed
 choice with affected owners if essential interactions cannot be supported within
 it; an implementation workaround must not silently redefine the agreement.
 
-Native catalogs and transport detail live in [provider documentation](https://github.com/microsoft/amplifier-constellation-runtime/blob/main/docs/providers.md)
-and the [steering design](https://github.com/microsoft/amplifier-constellation-runtime/blob/main/docs/steering-design.md).
+Each engine owner records its concrete provider transport and model-generation
+commitments, supported routes, compatibility evidence and steering behavior in
+its own agreements and qualification records; the
+[interface owners](README.md#technical-detail) table locates them.
 
 **Check:** Test both ends with official SDKs: callbacks, notifications before
 terminals, overlapping requests, cancellation, unknown metadata/methods,

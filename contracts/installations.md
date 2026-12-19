@@ -25,8 +25,8 @@ uncertain action.
    to the connector, not the runtime. Optional fleet clients invoke exposed
    controls. Installation-owned helpers accept only enrolled operations and fixed
    commands, never model-generated paths or shell. Container helpers run outside
-   the agent container without exposing a host shell, Docker socket or writable
-   helper state to the agent. ACP peers remain usable without this management API.
+   the agent container without exposing a host shell, container engine socket or
+   writable helper state to the agent. ACP peers remain usable without this management API.
 
 2. **Make policy and coverage explicit.** Status identifies managed and unmanaged
    components, installed/available versions, provenance, helper health, schedule,
