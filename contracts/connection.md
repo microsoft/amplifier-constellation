@@ -52,28 +52,28 @@ ambient or continuing accepted work. An engine new to a Connection can tell wher
 is, who is speaking and who can hear without reading the prompt's wording. Serving
 owners keep the keys and schema.
 
-**Location-independent hosting:** Platform authentication, OS-native apps or
-signed-in workstation sessions (such as enterprise SSO or desktop OAuth) need not
-share a host with the Agent Instance or its compute engine. Keep platform
-credentials on the host where they are authorized rather than roaming them to the
-agent host. Connectors attaching to an ACP-hosted Instance should treat local
-`stdio` and authenticated remote `wss://` (using the
-[`agent-instance.wss/1`](https://github.com/microsoft/amplifier-constellation-instance/blob/main/docs/acp-boundary.md)
-profile, or a future negotiated standard ACP network transport) as co-equal
-transports rather than inventing connector-specific relay protocols. Remote `wss://`
-connections require authenticated credentials (such as bearer auth on
-`agent-instance.wss/1`) and verified TLS—using configured or system CA trust, or
-leaf certificate SHA-256 pinning verified before sending credentials—and reconnect
-without silently replaying in-flight prompts whose outcome is unknown under
-[continuity](work-continuity.md).
+**Location-independent hosting:** Platform sign-in, OS-native apps or signed-in
+workstation sessions need not share a host with the Agent Instance or its compute
+engine. Keep platform credentials on their authorized host rather than roaming
+them to the agent host. A Connection may advertise optional remote attachment
+rather than requiring it under [installations](installations.md); when attaching
+across hosts, use the serving owner's declared attach boundary rather than
+inventing a connector-specific relay protocol. A remote connector authenticates
+and verifies the agent host's identity before sending a credential. Host location
+does not change [Conversation](conversation.md), [work authority](work-authority.md)
+or [continuity](work-continuity.md) promises. Automatic recovery applies only to
+unexpected loss while enabled and authorized—deliberate disconnect, pause or
+maintenance stays stopped under [installations](installations.md)—and
+reconciliation after loss follows [continuity](work-continuity.md).
 
 **Check:** Connect to a workspace or game server, exchange input, return a result,
 lose an acknowledgment, and revoke access. Can both sides establish what crossed
-and what remains unavailable or uncertain without inspecting private files? For a
-remote `wss://` connector, verify that a wrong TLS certificate or SHA-256 pin fails
-before credentials are sent, unauthenticated attachment is rejected, platform
-credentials stay on the connector host, and a mid-prompt disconnect reconnects
-without blindly replaying an uncertain turn.
+and what remains unavailable or uncertain without inspecting private files? Where
+a connection attaches across hosts, verify that an unverified host identity or
+missing authentication fails before credentials are sent, platform credentials
+stay on their authorized host, unexpected loss reconciles under
+[continuity](work-continuity.md), and a deliberate disconnect, pause or shutdown
+stays stopped.
 
 Transport, packaging and the arrangement of routing, context and tools remain
 open. A connection is a logical bridge, not a required separate process or a new

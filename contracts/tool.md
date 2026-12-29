@@ -47,29 +47,35 @@ continuation/recovery limits; no parallel job ledger or callback service is need
 Questions return to the caller, who answers within its assignment or seeks the
 needed human input under [interaction](interaction.md).
 
-**Scoped remote tool hosts:** When credentials, signed-in sessions or OS/device
-access live on a host separate from calling agents, prefer one shared host-bound
-tool bridge per signed-in host—keeping host credentials local rather than roaming
-them—over duplicating upstream tool sessions per caller. Issue per-caller
-tool-scoped credentials and enforce each caller's allowlist at both discovery (such
-as MCP `tools/list`) and invocation (such as `tools/call`), denying out-of-scope
-tools even when invoked by name. Any bind beyond loopback must fail closed without
-explicit caller authentication and transport protection (such as TLS or an
-authenticated private network); network reachability alone never authorizes tool
-use. When an upstream tool server exits, stalls or drops its advertised schema,
-recover the upstream session with single-flight restart and bounded backoff (failing
-clearly once a retry limit or circuit breaker trips) without blindly replaying
-invocations whose effects are already uncertain under
-[continuity](work-continuity.md).
+**Scoped remote tool hosts:** A host-bound provider (holding local credentials,
+signed-in sessions or OS/device access) may serve off-host callers while keeping
+host credentials local. The host's owner grants each caller a revocable scope
+enforced at both discovery and invocation, denying out-of-scope capabilities even
+when invoked by name. A scope bounds reach and is not
+[work authority](work-authority.md). Off-host access fails closed without caller
+authentication and transport protection, and per-caller authentication applies
+unconditionally whenever scoping is used; network reachability alone grants no
+access. Callers' operations, results and questions stay separate under
+[composition](composition.md). Unexpected loss of a supervised upstream while
+enabled and authorized is recovered once for affected callers within stated
+limits (for example, coordinated restart for supervised bridges) or reported
+explicitly as unavailable, leaving deliberate shutdown stopped under
+[installations](installations.md) and uncertain invocations under
+[continuity](work-continuity.md). Instance's
+[tool connections](https://github.com/microsoft/amplifier-constellation-instance/blob/main/docs/tool-connections.md)
+documents one serving-owner configuration and scoped-credential model.
 
 **Check:** Two agents commission investigations. Interrupt one connection, then
 retrieve outcomes and answer a clarification. Do operations remain distinguishable
-and avoid blind resubmission or questions going to the wrong caller? For a
-host-bound remote tool bridge, verify that a non-loopback bind without
-authentication fails closed, that two callers with distinct tool scopes see only
-their allowed tools on discovery and are denied direct calls outside scope, and
-that killing the upstream process or dropping its schema triggers bounded
-single-flight recovery without blindly replaying an uncertain invocation.
+and avoid blind resubmission or questions going to the wrong caller? Where a
+host-bound provider serves off-host callers, verify that an unauthenticated
+request or an authenticated non-loopback connection without transport protection
+fails closed, that two callers with distinct scopes see only allowed capabilities
+on discovery and are denied direct calls outside scope, that revoking a caller's
+scope takes effect after load, and that unexpected upstream loss recovers once
+within stated limits (or reports unavailability under
+[continuity](work-continuity.md)) while a deliberate upstream shutdown stays
+stopped.
 
 Intelligence, duration, hosting, progress delivery and internal agents remain open. A simple tool
 needs no job service, persona or human-conversation membership. Its product may
