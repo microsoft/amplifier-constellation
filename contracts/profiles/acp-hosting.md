@@ -6,7 +6,11 @@ architecture. Optional features apply when negotiated; ordinary ACP conversation
 remains usable without them. [Engine compatibility](../engine-compatibility.md)
 owns protocol integration; [interaction](../interaction.md),
 [authority](../work-authority.md) and [continuity](../work-continuity.md) own
-shared behavior.
+shared behavior. Connectors may attach through Instance's documented attach path
+(`agent-instance acp`, from the same or another host, whose remote hop uses
+`agent-instance.wss/1`) with the same participation, session, approval and
+continuity semantics; [Instance attach](https://github.com/microsoft/amplifier-constellation-instance/blob/main/docs/acp-boundary.md)
+owns the transport, authentication and CA trust details.
 
 ## Participation
 
