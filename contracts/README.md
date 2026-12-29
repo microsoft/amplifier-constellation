@@ -12,9 +12,9 @@ wire formats remain with their serving owners.
 | --- | --- |
 | [Agent Instance](agent-instance.md) | A continuing agent's identity, participation and accepted responsibilities. |
 | [Conversation](conversation.md) | Source-owned participants, audience and attributed exchanges. |
-| [Connection](connection.md) | Authorized access, participation and honest delivery into an environment. |
+| [Connection](connection.md) | Authorized access, participation and honest delivery into an environment, locally or across hosts. |
 | [Experience](experience.md) | Human interaction with the same conversations, work and service controls. |
-| [Tool](tool.md) | A callable capability with explicit inputs, outcomes and supported lifecycle. |
+| [Tool](tool.md) | A callable capability with explicit inputs, scoped access, outcomes and supported lifecycle. |
 
 ## Shared behavior, defined once
 
